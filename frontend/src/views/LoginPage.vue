@@ -10,8 +10,14 @@
       <div class="auth-bento">
         <div class="auth-tile dark wide">
           <strong>今日练习</strong>
-          <pre class="code-snippet">public int add(int a, int b) {
-    return a + b;
+          <pre class="code-snippet">public int fastPow(int a, int n) {
+    int ans = 1;
+    while (n > 0) {
+        if ((n & 1) == 1) ans *= a;
+        a *= a;
+        n >>= 1;
+    }
+    return ans;
 }</pre>
         </div>
         <div class="auth-tile">

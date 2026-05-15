@@ -9,8 +9,15 @@ import CourseDetailPage from "./views/CourseDetailPage.vue";
 import AdminPage from "./views/AdminPage.vue";
 import AdminUsersPage from "./views/AdminUsersPage.vue";
 import AdminCoursesPage from "./views/AdminCoursesPage.vue";
+import AdminChaptersPage from "./views/AdminChaptersPage.vue";
+import AdminQuestionsPage from "./views/AdminQuestionsPage.vue";
+import AdminProgressPage from "./views/AdminProgressPage.vue";
+import AdminCodeProblemsPage from "./views/AdminCodeProblemsPage.vue";
 import CodePracticePage from "./views/CodePracticePage.vue";
 import AlgorithmLabPage from "./views/AlgorithmLabPage.vue";
+import ChapterStudyPage from "./views/ChapterStudyPage.vue";
+import PracticePage from "./views/PracticePage.vue";
+import MyProgressPage from "./views/MyProgressPage.vue";
 
 const routes = [
   { path: "/", component: HomePage },
@@ -18,11 +25,18 @@ const routes = [
   { path: "/register", component: RegisterPage, meta: { public: true } },
   { path: "/courses", component: CoursePage },
   { path: "/course/:id", component: CourseDetailPage },
+  { path: "/study/:courseId/:chapterId", component: ChapterStudyPage },
+  { path: "/practice/:courseId/:chapterId", component: PracticePage },
+  { path: "/my-progress", component: MyProgressPage },
   { path: "/code-practice", component: CodePracticePage },
   { path: "/algorithm-lab", component: AlgorithmLabPage },
   { path: "/admin", component: AdminPage, meta: { admin: true } },
   { path: "/admin/users", component: AdminUsersPage, meta: { admin: true } },
-  { path: "/admin/courses", component: AdminCoursesPage, meta: { admin: true } }
+  { path: "/admin/courses", component: AdminCoursesPage, meta: { admin: true } },
+  { path: "/admin/chapters", component: AdminChaptersPage, meta: { admin: true } },
+  { path: "/admin/questions", component: AdminQuestionsPage, meta: { admin: true } },
+  { path: "/admin/progress", component: AdminProgressPage, meta: { admin: true } },
+  { path: "/admin/code-problems", component: AdminCodeProblemsPage, meta: { admin: true } }
 ];
 
 const router = createRouter({

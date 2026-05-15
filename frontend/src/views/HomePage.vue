@@ -1,153 +1,122 @@
 <template>
-  <section v-if="isAdmin" class="screen-fit">
-    <div class="hero-board">
-      <article class="hero-card">
-        <p class="eyebrow">Admin Console</p>
-        <h1>掌控课程内容与练习资源。</h1>
-        <p class="muted" style="color: #d9cbb8;">
-          这里集中维护用户、课程、章节、题目和实验入口，让学习内容保持清晰可用。
-        </p>
-        <div class="hero-actions">
-          <router-link to="/admin"><button class="primary">进入内容管理</button></router-link>
-        </div>
-      </article>
-      <article class="card metric-card">
-        <p class="eyebrow">Overview</p>
-        <div class="metric-number">6</div>
-        <p class="muted">用户、课程、章节、练习、编程题、算法实验六类管理入口。</p>
-      </article>
-    </div>
-    <div class="module-grid">
-      <article class="module-card is-ready">
-        <div class="module-head">
-          <span class="module-index">01</span>
-          <span class="status-pill">已接入</span>
-        </div>
-        <h3>用户与权限</h3>
-        <p>查看普通用户，处理封禁、解封和密码重置。</p>
-      </article>
-      <article class="module-card is-ready">
-        <div class="module-head">
-          <span class="module-index">02</span>
-          <span class="status-pill">已接入</span>
-        </div>
-        <h3>课程与章节</h3>
-        <p>维护课程基础信息，组织章节目录、文章和视频入口。</p>
-      </article>
-      <article class="module-card">
-        <div class="module-head">
-          <span class="module-index">03</span>
-          <span class="status-pill muted-pill">规划中</span>
-        </div>
-        <h3>普通练习</h3>
-        <p>配置单选、判断和简答题，形成章节后的即时反馈。</p>
-      </article>
-      <article class="module-card">
-        <div class="module-head">
-          <span class="module-index">04</span>
-          <span class="status-pill muted-pill">规划中</span>
-        </div>
-        <h3>编程题库</h3>
-        <p>维护 Java 题目、方法签名、测试用例和提交记录。</p>
-      </article>
-      <article class="module-card">
-        <div class="module-head">
-          <span class="module-index">05</span>
-          <span class="status-pill muted-pill">规划中</span>
-        </div>
-        <h3>算法实验</h3>
-        <p>管理排序、查找等可视化实验入口和默认数据。</p>
-      </article>
-      <article class="module-card">
-        <div class="module-head">
-          <span class="module-index">06</span>
-          <span class="status-pill muted-pill">规划中</span>
-        </div>
-        <h3>学习统计</h3>
-        <p>查看课程、练习、编程提交和最近学习记录。</p>
-      </article>
-    </div>
-  </section>
-
-  <section v-else class="screen-fit">
-    <div class="hero-board">
-      <article class="hero-card">
+  <section class="overview-page">
+    <div class="overview-hero learner-hero">
+      <article>
         <p class="eyebrow">Learning Center</p>
-        <h1>沿着课程路径完成每一步练习。</h1>
-        <p class="muted" style="color: #d9cbb8;">
-          先理解章节内容，再通过练习、编程题和算法动画把知识转化为动手能力。
+        <h1>把课程、练习、代码和算法实验连成一条学习路径。</h1>
+        <p>
+          这里不是简单的课程列表，而是一个个人学习工作台：先进入课程章节，再完成练习和 Java 编程题，最后通过算法动画理解过程。
         </p>
         <div class="hero-actions">
-          <router-link to="/courses"><button class="primary">开始课程学习</button></router-link>
-          <router-link to="/algorithm-lab"><button class="secondary">打开算法实验室</button></router-link>
+          <router-link to="/courses"><button class="primary">继续课程学习</button></router-link>
+          <router-link to="/my-progress"><button class="secondary">查看学习进度</button></router-link>
         </div>
       </article>
-      <article class="card metric-card">
-        <p class="eyebrow">Next Step</p>
-        <div class="metric-number">01</div>
-        <p class="muted">从课程目录进入章节，完成一次完整学习记录。</p>
+      <aside class="overview-focus-card">
+        <span class="status-pill">当前进度</span>
+        <strong>{{ progress.studiedChapters || 0 }}</strong>
+        <p>已学习章节。{{ progress.latestStudyTime ? `最近学习：${progress.latestStudyTime}` : "先选择一门课程开始记录。" }}</p>
+      </aside>
+    </div>
+
+    <div class="overview-metrics">
+      <article class="overview-metric">
+        <span>已学课程</span>
+        <strong>{{ progress.studiedCourses || 0 }}</strong>
+      </article>
+      <article class="overview-metric">
+        <span>练习完成</span>
+        <strong>{{ progress.completedPractice || 0 }}</strong>
+      </article>
+      <article class="overview-metric">
+        <span>练习得分</span>
+        <strong>{{ progress.practiceScoreTotal || 0 }}/{{ progress.practiceQuestionTotal || 0 }}</strong>
+      </article>
+      <article class="overview-metric">
+        <span>编程通过</span>
+        <strong>{{ progress.codePassedCount || 0 }}</strong>
       </article>
     </div>
-    <div class="module-grid">
-      <article class="module-card is-ready">
-        <div class="module-head">
-          <span class="module-index">01</span>
-          <span class="status-pill">已接入</span>
-        </div>
-        <h3>课程学习</h3>
-        <p>浏览课程目录，进入章节内容，建立学习主线。</p>
-        <router-link to="/courses"><button class="secondary">查看课程</button></router-link>
+
+    <div class="overview-section-title">
+      <div>
+        <p class="eyebrow">How To Learn</p>
+        <h2>推荐学习流程</h2>
+      </div>
+      <p class="muted">面向普通学习者，先保证学得下去，再通过两个亮点模块加深理解。</p>
+    </div>
+
+    <div class="learning-path">
+      <article class="path-card">
+        <span>01</span>
+        <h3>进入课程</h3>
+        <p>按课程目录学习文章或视频章节，建立知识主线。</p>
+        <router-link to="/courses">选择课程</router-link>
       </article>
-      <article class="module-card">
-        <div class="module-head">
-          <span class="module-index">02</span>
-          <span class="status-pill muted-pill">规划中</span>
-        </div>
-        <h3>章节练习</h3>
-        <p>通过单选、判断和简答题检查当前章节掌握情况。</p>
+      <article class="path-card">
+        <span>02</span>
+        <h3>完成章节练习</h3>
+        <p>单选和判断题会即时判分，帮助确认当前章节是否掌握。</p>
+        <router-link to="/courses">从章节进入</router-link>
       </article>
-      <article class="module-card is-ready">
-        <div class="module-head">
-          <span class="module-index">03</span>
-          <span class="status-pill">已接入</span>
-        </div>
+      <article class="path-card is-highlight">
+        <span>03</span>
         <h3>在线编程</h3>
-        <p>在浏览器中提交 Java 代码，查看编译与用例反馈。</p>
-        <router-link to="/code-practice"><button class="secondary">进入编程页</button></router-link>
+        <p>像力扣一样补全 `Solution` 方法，运行测试用例并查看友好错误提示。</p>
+        <router-link to="/code-practice">开始编程</router-link>
       </article>
-      <article class="module-card is-ready">
-        <div class="module-head">
-          <span class="module-index">04</span>
-          <span class="status-pill">已接入</span>
-        </div>
-        <h3>算法实验室</h3>
-        <p>观察排序、查找过程中的比较、交换和指针移动。</p>
-        <router-link to="/algorithm-lab"><button class="secondary">进入实验室</button></router-link>
+      <article class="path-card is-highlight">
+        <span>04</span>
+        <h3>算法可视化实验</h3>
+        <p>观察排序和查找过程，理解比较、交换、指针移动这些抽象步骤。</p>
+        <router-link to="/algorithm-lab">打开实验室</router-link>
       </article>
-      <article class="module-card">
-        <div class="module-head">
-          <span class="module-index">05</span>
-          <span class="status-pill muted-pill">规划中</span>
-        </div>
-        <h3>学习进度</h3>
-        <p>汇总已学课程、完成章节、练习次数和编程通过数。</p>
+    </div>
+
+    <div class="overview-feature-grid">
+      <article class="feature-panel dark">
+        <p class="eyebrow">Core Highlight</p>
+        <h3>编程题运行与判题</h3>
+        <p>平台内置 Java 编译、测试用例执行、通过数统计和提交记录，适合展示“学完马上练”的闭环。</p>
       </article>
-      <article class="module-card">
-        <div class="module-head">
-          <span class="module-index">06</span>
-          <span class="status-pill muted-pill">规划中</span>
-        </div>
-        <h3>最近学习</h3>
-        <p>快速回到上次浏览的章节、题目或算法实验。</p>
+      <article class="feature-panel">
+        <p class="eyebrow">Core Highlight</p>
+        <h3>算法可视化</h3>
+        <p>冒泡、选择、插入、二分、线性查找等过程可单步观察，降低算法学习门槛。</p>
+      </article>
+      <article class="feature-panel">
+        <p class="eyebrow">Next Action</p>
+        <h3>{{ progress.latestStudyTime ? "继续巩固" : "从第一门课开始" }}</h3>
+        <p>{{ progress.latestStudyTime ? "你已经产生学习记录，可以查看详细进度并继续练习。" : "还没有学习记录，建议先从课程目录进入第一章。" }}</p>
+        <router-link :to="progress.latestStudyTime ? '/my-progress' : '/courses'">
+          <button class="secondary">{{ progress.latestStudyTime ? "查看进度" : "开始学习" }}</button>
+        </router-link>
       </article>
     </div>
   </section>
 </template>
 
 <script setup>
-import { computed } from "vue";
-import { getCurrentUser } from "../auth";
+import { onMounted, reactive } from "vue";
+import http from "../api";
 
-const user = getCurrentUser();
-const isAdmin = computed(() => user && user.role === "ADMIN");
+const progress = reactive({
+  studiedCourses: 0,
+  studiedChapters: 0,
+  completedPractice: 0,
+  codePassedCount: 0,
+  codeSubmissionCount: 0,
+  practiceScoreTotal: 0,
+  practiceQuestionTotal: 0,
+  latestStudyTime: null
+});
+
+onMounted(async () => {
+  try {
+    const data = await http.get("/api/progress/my");
+    Object.assign(progress, data);
+  } catch (e) {
+    // ignore dashboard progress failure to avoid blocking home rendering
+  }
+});
 </script>

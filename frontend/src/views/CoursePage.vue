@@ -14,6 +14,18 @@
     </div>
     <div class="grid grid-2">
       <article class="card feature-card" v-for="course in list" :key="course.id">
+        <div class="course-cover-box">
+          <img
+            v-if="course.coverUrl"
+            class="course-cover-img"
+            :src="normalizeCoverUrl(course.coverUrl)"
+            :alt="`${course.title}封面`"
+          />
+          <div v-else class="course-cover-placeholder">
+            <span>{{ course.category || "Course" }}</span>
+            <strong>{{ course.title }}</strong>
+          </div>
+        </div>
         <p class="eyebrow">{{ course.category || "Course" }}</p>
         <h3>{{ course.title }}</h3>
         <p class="muted">{{ course.intro || "暂无简介" }}</p>
@@ -31,6 +43,16 @@ import { onMounted, ref } from "vue";
 import http from "../api";
 
 const list = ref([]);
+
+function normalizeCoverUrl(url) {
+  if (!url) {
+    return "";
+  }
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("//")) {
+    return url;
+  }
+  return url.startsWith("/") ? url : `/${url}`;
+}
 
 onMounted(async () => {
   list.value = await http.get("/api/course/list");

@@ -10,10 +10,15 @@
           <router-link to="/admin">管理总览</router-link>
           <router-link to="/admin/users">用户管理</router-link>
           <router-link to="/admin/courses">课程管理</router-link>
+          <router-link to="/admin/chapters">章节管理</router-link>
+          <router-link to="/admin/questions">普通题管理</router-link>
+          <router-link to="/admin/code-problems">编程题管理</router-link>
+          <router-link to="/admin/progress">学习进度</router-link>
         </template>
         <template v-else>
           <router-link to="/">学习首页</router-link>
           <router-link to="/courses">课程</router-link>
+          <router-link to="/my-progress">学习进度</router-link>
           <router-link to="/code-practice">在线编程</router-link>
           <router-link to="/algorithm-lab">算法实验室</router-link>
         </template>
@@ -30,7 +35,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import http from "./api";
 import { clearAuth, getCurrentUser } from "./auth";
@@ -45,6 +50,17 @@ function syncUser() {
   user.value = getCurrentUser();
 }
 
+async function validateSession() {
+  if (isAuthPage.value || !user.value) {
+    return;
+  }
+  try {
+    await http.get("/api/auth/me");
+  } catch (error) {
+    // api 拦截器会统一清理本地登录态并跳转登录页
+  }
+}
+
 async function logout() {
   try {
     await http.post("/api/auth/logout");
@@ -56,4 +72,7 @@ async function logout() {
     router.push("/login");
   }
 }
+
+onMounted(validateSession);
+watch(() => route.fullPath, validateSession);
 </script>
