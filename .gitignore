@@ -1,0 +1,7 @@
+backend/target/
+backend/.idea/
+frontend/node_modules/
+frontend/dist/
+frontend/node_modules/
+.idea/
+*.log
