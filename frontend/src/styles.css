@@ -1084,6 +1084,31 @@ button.danger {
   margin: 0;
 }
 
+.judge-answer-box {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.judge-answer-box p {
+  margin: 0;
+}
+
+.judge-option-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.judge-choice {
+  min-width: 120px;
+  justify-content: center;
+  font-weight: 700;
+}
+
 .success-text {
   color: #067647;
   margin: 0 0 10px;

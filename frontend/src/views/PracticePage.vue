@@ -39,19 +39,23 @@
         </div>
 
         <div v-else-if="q.type === 'JUDGE'" class="admin-list">
-          <label class="option-item">
-            <input type="radio" :name="`q-${q.id}`" value="TRUE" v-model="answers[q.id]" :disabled="locked" />
-            <span>正确（TRUE）</span>
-          </label>
-          <label class="option-item">
-            <input type="radio" :name="`q-${q.id}`" value="FALSE" v-model="answers[q.id]" :disabled="locked" />
-            <span>错误（FALSE）</span>
-          </label>
+          <p class="muted">请判断以下说法是否正确：</p>
+          <div class="judge-option-row">
+            <label class="option-item judge-choice">
+              <input type="radio" :name="`q-${q.id}`" value="TRUE" v-model="answers[q.id]" :disabled="locked" />
+              <span>正确</span>
+            </label>
+            <label class="option-item judge-choice">
+              <input type="radio" :name="`q-${q.id}`" value="FALSE" v-model="answers[q.id]" :disabled="locked" />
+              <span>错误</span>
+            </label>
+          </div>
         </div>
 
         <div class="result-panel" v-if="resultMap[q.id]">
           <p><strong>结果：</strong>{{ resultMap[q.id].message }}</p>
-          <p><strong>参考答案：</strong>{{ resultMap[q.id].referenceAnswer || "-" }}</p>
+          <p><strong>参考答案：</strong>{{ getReadableAnswer(q, resultMap[q.id].referenceAnswer) }}</p>
+          <p><strong>你的答案：</strong>{{ getReadableAnswer(q, answers[q.id]) }}</p>
           <p><strong>解析：</strong>{{ resultMap[q.id].analysis || "暂无解析" }}</p>
         </div>
       </article>
@@ -76,6 +80,29 @@ const summary = reactive({
   score: 0,
   total: 0
 });
+
+function normalizeJudge(answer) {
+  const value = String(answer || "").trim().toUpperCase();
+  if (["TRUE", "正确", "对", "T"].includes(value)) {
+    return "TRUE";
+  }
+  if (["FALSE", "错误", "错", "F"].includes(value)) {
+    return "FALSE";
+  }
+  return value;
+}
+
+function getReadableAnswer(question, answer) {
+  if (!answer) {
+    return "-";
+  }
+  if (question.type === "JUDGE") {
+    return normalizeJudge(answer) === "TRUE" ? "正确" : "错误";
+  }
+  const key = String(answer).trim().toUpperCase();
+  const option = (question.options || []).find((item) => String(item.optionKey || "").trim().toUpperCase() === key);
+  return option ? `${key}. ${option.optionContent}` : key;
+}
 
 async function loadQuestions() {
   error.value = "";

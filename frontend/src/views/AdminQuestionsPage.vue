@@ -18,7 +18,7 @@
       <div class="guide-steps">
         <span>1. 先在章节管理中新建“普通练习入口”章节</span>
         <span>2. 在这里选择课程和章节</span>
-        <span>3. 单选题勾选正确选项，判断题填写 TRUE 或 FALSE</span>
+        <span>3. 单选题只需勾选正确选项，判断题直接点选“正确/错误”</span>
         <span>4. 保存后用户即可从课程详情进入练习</span>
       </div>
     </article>
@@ -38,7 +38,7 @@
         </div>
 
         <div class="form-grid">
-          <select v-model="form.type">
+          <select v-model="form.type" @change="handleTypeChange">
             <option value="SINGLE">单选题</option>
             <option value="JUDGE">判断题</option>
           </select>
@@ -46,7 +46,23 @@
         </div>
 
         <textarea v-model.trim="form.stem" rows="3" placeholder="题干"></textarea>
-        <textarea v-model.trim="form.referenceAnswer" rows="2" placeholder="参考答案"></textarea>
+        <div v-if="form.type === 'SINGLE'" class="judge-answer-box">
+          <p class="muted">单选题答案自动取“正确选项”，无需单独填写参考答案。</p>
+          <p class="eyebrow">当前答案：{{ getSingleReference(form.options) }}</p>
+        </div>
+        <div v-else class="judge-answer-box">
+          <p class="muted">判断题请选择标准答案：</p>
+          <div class="judge-option-row">
+            <label class="option-item judge-choice">
+              <input type="radio" value="TRUE" v-model="form.referenceAnswer" />
+              <span>正确</span>
+            </label>
+            <label class="option-item judge-choice">
+              <input type="radio" value="FALSE" v-model="form.referenceAnswer" />
+              <span>错误</span>
+            </label>
+          </div>
+        </div>
         <textarea v-model.trim="form.analysis" rows="2" placeholder="题目解析"></textarea>
 
         <div v-if="form.type === 'SINGLE'" class="option-list">
@@ -76,7 +92,7 @@
           <div class="admin-row course-row" v-for="q in questions" :key="q.id">
             <div>
               <strong>[{{ q.type }}] {{ q.stem }}</strong>
-              <small>答案：{{ q.referenceAnswer || "-" }}</small>
+              <small>答案：{{ formatReferenceAnswer(q) }}</small>
             </div>
             <div class="row-actions">
               <button class="secondary" @click="editQuestion(q)">编辑</button>
@@ -131,6 +147,7 @@ function resetForm() {
     ...getEmptyForm(),
     chapterId: form.chapterId
   });
+  handleTypeChange();
 }
 
 function addOption() {
@@ -153,7 +170,70 @@ function setCorrect(index) {
   form.options.forEach((item, idx) => {
     item.isCorrect = idx === index ? 1 : 0;
   });
-  form.referenceAnswer = form.options[index].optionKey;
+}
+
+function handleTypeChange() {
+  if (form.type === "SINGLE") {
+    if (!form.options || form.options.length < 2) {
+      form.options = getDefaultOptions();
+      return;
+    }
+    if (!form.options.some((item) => Number(item.isCorrect) === 1)) {
+      form.options[0].isCorrect = 1;
+    }
+    return;
+  }
+  form.options = [];
+  form.referenceAnswer = normalizeJudgeValue(form.referenceAnswer) || "TRUE";
+}
+
+function normalizeJudgeValue(value) {
+  const v = String(value || "").trim().toUpperCase();
+  if (["TRUE", "正确", "对", "T"].includes(v)) {
+    return "TRUE";
+  }
+  if (["FALSE", "错误", "错", "F"].includes(v)) {
+    return "FALSE";
+  }
+  return "";
+}
+
+function getSingleReference(options) {
+  const current = (options || []).find((item) => Number(item.isCorrect) === 1);
+  return current?.optionKey || "-";
+}
+
+function normalizeSingleOptions(options = [], referenceAnswer = "") {
+  const result = options.map((item, idx) => ({
+    optionKey: item.optionKey || String.fromCharCode(65 + idx),
+    optionContent: item.optionContent || "",
+    isCorrect: Number(item.isCorrect) === 1 ? 1 : 0,
+    sortOrder: item.sortOrder || idx + 1
+  }));
+  if (result.length < 2) {
+    return getDefaultOptions();
+  }
+  if (!result.some((item) => item.isCorrect === 1)) {
+    const reference = String(referenceAnswer || "").trim().toUpperCase();
+    const matchIndex = result.findIndex((item) => String(item.optionKey || "").trim().toUpperCase() === reference);
+    result[matchIndex >= 0 ? matchIndex : 0].isCorrect = 1;
+  }
+  return result;
+}
+
+function formatReferenceAnswer(question) {
+  if (!question) {
+    return "-";
+  }
+  if (question.type === "JUDGE") {
+    return normalizeJudgeValue(question.referenceAnswer) === "TRUE" ? "正确" : "错误";
+  }
+  const key = String(question.referenceAnswer || "").trim();
+  const option = (question.options || []).find((item) => String(item.optionKey || "").trim().toUpperCase() === key.toUpperCase());
+  if (!key) {
+    return "-";
+  }
+  return option ? `${key}（${option.optionContent}）` : key;
 }
 
 async function loadCourses() {
@@ -203,6 +283,7 @@ async function saveQuestion() {
   try {
     const payload = {
       ...form,
+      referenceAnswer: form.type === "JUDGE" ? normalizeJudgeValue(form.referenceAnswer) : "",
       options: form.type === "SINGLE" ? form.options : []
     };
     await http.post("/api/question/admin/save", payload);
@@ -223,8 +304,12 @@ function editQuestion(question) {
     analysis: question.analysis,
     referenceAnswer: question.referenceAnswer,
     sortOrder: question.sortOrder,
-    options: question.options && question.options.length ? question.options : getDefaultOptions()
+    options: normalizeSingleOptions(question.options, question.referenceAnswer)
   });
+  if (form.type === "JUDGE") {
+    form.options = [];
+    form.referenceAnswer = normalizeJudgeValue(question.referenceAnswer) || "TRUE";
+  }
 }
 
 async function deleteQuestion(question) {
@@ -245,5 +330,6 @@ async function deleteQuestion(question) {
 onMounted(async () => {
   await loadCourses();
   await loadChapters();
+  handleTypeChange();
 });
 </script>

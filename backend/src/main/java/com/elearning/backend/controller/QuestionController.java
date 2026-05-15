@@ -140,6 +140,9 @@ public class QuestionController {
             if ("SINGLE".equalsIgnoreCase(question.getType()) && singleReferenceMap.containsKey(question.getId())) {
                 reference = singleReferenceMap.get(question.getId());
             }
+            if ("JUDGE".equalsIgnoreCase(question.getType())) {
+                reference = normalizeJudge(reference);
+            }
             Integer isCorrect = normalize(userAnswer).equals(normalize(reference)) ? 1 : 0;
             if (isCorrect == 1) {
                 correctCount++;
@@ -157,7 +160,7 @@ public class QuestionController {
             row.put("questionId", question.getId());
             row.put("correct", isCorrect);
             row.put("analysis", question.getAnalysis());
-            row.put("referenceAnswer", question.getReferenceAnswer());
+            row.put("referenceAnswer", reference);
             row.put("message", isCorrect == 1 ? "回答正确" : "回答错误");
             results.add(row);
         }
@@ -179,11 +182,14 @@ public class QuestionController {
         validateQuestionRequest(request);
 
         LocalDateTime now = LocalDateTime.now();
+        String type = request.getType() == null ? "" : request.getType().toUpperCase(Locale.ROOT);
+        String normalizedReference = normalizeReferenceAnswer(request, type);
         Question question;
         if (request.getId() == null) {
             question = new Question();
             BeanUtils.copyProperties(request, question);
-            question.setType(request.getType().toUpperCase(Locale.ROOT));
+            question.setType(type);
+            question.setReferenceAnswer(normalizedReference);
             question.setCreateTime(now);
             question.setUpdateTime(now);
             questionMapper.insert(question);
@@ -193,7 +199,8 @@ public class QuestionController {
                 throw new BusinessException("题目不存在");
             }
             BeanUtils.copyProperties(request, question);
-            question.setType(request.getType().toUpperCase(Locale.ROOT));
+            question.setType(type);
+            question.setReferenceAnswer(normalizedReference);
             question.setUpdateTime(now);
             questionMapper.updateById(question);
             questionOptionMapper.delete(new LambdaQueryWrapper<QuestionOption>()
@@ -248,9 +255,11 @@ public class QuestionController {
             if (correctCount != 1) {
                 throw new BusinessException("单选题必须且仅有一个正确选项");
             }
+            return;
         }
-        if (request.getReferenceAnswer() == null || request.getReferenceAnswer().trim().isEmpty()) {
-            throw new BusinessException("该题型必须填写参考答案");
+        String judgeAnswer = normalizeJudge(request.getReferenceAnswer());
+        if (!"TRUE".equals(judgeAnswer) && !"FALSE".equals(judgeAnswer)) {
+            throw new BusinessException("判断题答案只能是 正确 或 错误");
         }
     }
 
@@ -342,5 +351,31 @@ public class QuestionController {
 
     private String normalize(String source) {
         return source == null ? "" : source.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String normalizeReferenceAnswer(QuestionSaveRequest request, String type) {
+        if ("SINGLE".equals(type)) {
+            if (request.getOptions() == null) {
+                return "";
+            }
+            for (QuestionSaveRequest.OptionItem option : request.getOptions()) {
+                if (option.getIsCorrect() != null && option.getIsCorrect() == 1) {
+                    return option.getOptionKey();
+                }
+            }
+            return "";
+        }
+        return normalizeJudge(request.getReferenceAnswer());
+    }
+
+    private String normalizeJudge(String source) {
+        String value = normalize(source);
+        if ("正确".equals(value) || "对".equals(value) || "T".equals(value)) {
+            return "TRUE";
+        }
+        if ("错误".equals(value) || "错".equals(value) || "F".equals(value)) {
+            return "FALSE";
+        }
+        return value;
     }
 }
